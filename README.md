@@ -128,6 +128,50 @@ npm run build
 npm run lint
 ```
 
+## Live demo on GitHub Pages (read-only)
+
+A read-only demo of the frontend is published with GitHub Pages:
+
+**<https://mohammadsameer19.github.io/RegulaFlow/>**
+
+GitHub Pages can only serve static files, so it cannot run the FastAPI backend,
+PostgreSQL or the A2A JSON-RPC endpoint. The Pages build (`VITE_DEMO_MODE=true`)
+instead reads `frontend/regulaflow-ui/public/demo/snapshot.json`, a snapshot of
+every read endpoint captured from the real backend running against the seeded
+workspace. Browsing, filtering, the acting-user switcher and lazy detail views
+(run details, approval history) work from the snapshot. Creating, editing or
+deleting records, running agents and A2A calls are rejected with a clear
+read-only message, and the UI shows a “GitHub Pages demo” banner.
+
+The deployment is defined in `.github/workflows/deploy-pages.yml`; it builds the
+frontend and deploys it to Pages on every push to `main` that touches the
+frontend (or when run manually from the Actions tab). Repository Pages must be
+set to **Source: GitHub Actions**.
+
+To refresh the snapshot after changing the seeded workspace or schema, start
+the backend locally and run, from the repository root:
+
+```powershell
+backend\.venv\Scripts\python.exe scripts\generate_demo_snapshot.py
+git add frontend/regulaflow-ui/public/demo/snapshot.json
+git commit -m "Refresh GitHub Pages demo snapshot"
+git push
+```
+
+To preview the Pages build locally:
+
+```powershell
+cd frontend\regulaflow-ui
+$env:VITE_BASE_PATH='/RegulaFlow/'; $env:VITE_DEMO_MODE='true'
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4173
+# open http://127.0.0.1:4173/RegulaFlow/
+```
+
+For the full application (writes, automation runs, live A2A endpoint), run the
+backend and frontend locally as described above or deploy the stack to a
+container-friendly host.
+
 ## Demo workspace and acting users
 
 The seeded organization is **Aurora Bank**, with three users:

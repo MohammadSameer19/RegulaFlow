@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { endpoints } from '../api'
+import { endpoints, isDemoMode } from '../api'
 import { useResource } from '../hooks'
 import type { Health, Meta } from '../types'
 import {
@@ -44,7 +44,11 @@ export function SettingsView({
     <div className="space-y-5">
       <PageHeader
         title="Settings"
-        description="Workspace, acting user, database and configuration details for this local RegulaFlow environment."
+        description={`Workspace, acting user, database and configuration details for this ${
+          isDemoMode
+            ? 'GitHub Pages demo (read-only snapshot of the local environment)'
+            : 'local RegulaFlow environment'
+        }.`}
         actions={
           <Button
             variant="secondary"
@@ -58,6 +62,17 @@ export function SettingsView({
           </Button>
         }
       />
+
+      {isDemoMode && (
+        <Callout tone="sky" icon={ICONS.info}>
+          <span className="font-semibold">Read-only GitHub Pages demo.</span> This static site
+          renders a snapshot of the seeded workspace captured from the real API. Creating or
+          editing records, running agents and the A2A endpoint require the FastAPI backend and
+          PostgreSQL; the README explains how to run the full stack locally. The acting-user
+          switcher is still shown so the role-based UI can be previewed, but it does not change
+          the snapshot.
+        </Callout>
+      )}
 
       <Callout tone="amber" icon={ICONS.lock}>
         <span className="font-semibold">Development access mode.</span> Authentication is not
@@ -83,15 +98,24 @@ export function SettingsView({
               value={`${actor.full_name}${actor.role ? ` · ${actor.role}` : ''}`}
             />
             <Row label="Email" value={<span className="text-xs">{actor.email}</span>} />
-            <Row label="API base URL" value={<span className="font-mono text-xs">/api/v1</span>} />
+            <Row
+              label={isDemoMode ? 'Demo data source' : 'API base URL'}
+              value={
+                <span className="font-mono text-xs">
+                  {isDemoMode ? 'demo/snapshot.json' : '/api/v1'}
+                </span>
+              }
+            />
             <Row
               label="Backend service"
               value={
-                health.data
-                  ? `${health.data.service} v${health.data.version}`
-                  : health.error
-                    ? 'Offline'
-                    : 'Checking…'
+                isDemoMode
+                  ? 'Static snapshot (GitHub Pages)'
+                  : health.data
+                    ? `${health.data.service} v${health.data.version}`
+                    : health.error
+                      ? 'Offline'
+                      : 'Checking…'
               }
             />
           </dl>
@@ -116,19 +140,29 @@ export function SettingsView({
             />
             <Row
               label="A2A endpoint"
-              value={<span className="font-mono text-xs">{meta.a2a.jsonrpc_endpoint}</span>}
+              value={
+                isDemoMode ? (
+                  <span className="text-xs text-slate-500">Requires the live backend</span>
+                ) : (
+                  <span className="font-mono text-xs">{meta.a2a.jsonrpc_endpoint}</span>
+                )
+              }
             />
             <Row
               label="Agent Card"
               value={
-                <a
-                  href={meta.a2a.agent_card_path}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-mono text-xs text-indigo-600 hover:underline"
-                >
-                  {meta.a2a.agent_card_path}
-                </a>
+                isDemoMode ? (
+                  <span className="text-xs text-slate-500">Requires the live backend</span>
+                ) : (
+                  <a
+                    href={meta.a2a.agent_card_path}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-mono text-xs text-indigo-600 hover:underline"
+                  >
+                    {meta.a2a.agent_card_path}
+                  </a>
+                )
               }
             />
           </dl>

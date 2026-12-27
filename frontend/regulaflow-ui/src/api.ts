@@ -29,6 +29,54 @@ export class ApiError extends Error {
   }
 }
 
+/** True when the frontend is built as the static GitHub Pages demo. */
+export const isDemoMode = import.meta.env.VITE_DEMO_MODE === 'true'
+
+interface DemoSnapshot {
+  generated_at?: string
+  responses: Record<string, unknown>
+}
+
+let demoSnapshot: Promise<DemoSnapshot> | null = null
+
+function loadDemoSnapshot(): Promise<DemoSnapshot> {
+  if (!demoSnapshot) {
+    demoSnapshot = fetch(`${import.meta.env.BASE_URL}demo/snapshot.json`, {
+      headers: { Accept: 'application/json' },
+    })
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new ApiError(
+            response.status,
+            `Cannot load the demo snapshot (HTTP ${response.status}).`,
+          )
+        }
+        return (await response.json()) as DemoSnapshot
+      })
+      .catch((reason: unknown) => {
+        demoSnapshot = null
+        if (reason instanceof ApiError) throw reason
+        throw new ApiError(0, 'Cannot reach the demo snapshot. Check your connection and retry.')
+      })
+  }
+  return demoSnapshot
+}
+
+async function demoRequest<T>(method: string, path: string): Promise<T> {
+  if (method !== 'GET') {
+    throw new ApiError(
+      403,
+      'This is a read-only GitHub Pages demo. Run the RegulaFlow backend locally to create or change records.',
+    )
+  }
+  const snapshot = await loadDemoSnapshot()
+  const key = path.split('?')[0]
+  if (!(key in snapshot.responses)) {
+    throw new ApiError(404, `The demo snapshot has no data for ${key}.`)
+  }
+  return structuredClone(snapshot.responses[key]) as T
+}
+
 let actorId: string | null = null
 let organizationId: string | null = null
 
@@ -62,6 +110,8 @@ function describeDetail(payload: unknown): string | null {
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  if (isDemoMode) return demoRequest<T>(method, path)
+
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (actorId) headers['X-Actor-Id'] = actorId

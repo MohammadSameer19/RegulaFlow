@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { endpoints, setApiActor, setApiOrganization } from './api'
+import { endpoints, isDemoMode, setApiActor, setApiOrganization } from './api'
 import { errorMessage } from './hooks'
 import type { Health, Meta, Notify, UserSummary, ViewId } from './types'
 import { Button, ICONS, Icon } from './ui'
@@ -106,6 +106,14 @@ function viewFromHash(): ViewId {
 }
 
 function HealthPill({ health }: { health: HealthState }) {
+  if (isDemoMode) {
+    return (
+      <span className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200">
+        <span className="h-2 w-2 rounded-full bg-amber-500" />
+        Read-only demo snapshot
+      </span>
+    )
+  }
   if (health.state === 'loading') {
     return (
       <span className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-500">
@@ -275,8 +283,15 @@ function App() {
               <p className="text-sm font-medium text-rose-700">Cannot load the workspace</p>
               <p className="mt-1 text-xs leading-5 text-slate-600">{metaError}</p>
               <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-500">
-                Make sure the backend is running on <span className="font-mono">127.0.0.1:8000</span>{' '}
-                and PostgreSQL is seeded. Then retry.
+                {isDemoMode ? (
+                  'The static demo snapshot could not be loaded. Check your connection and retry.'
+                ) : (
+                  <>
+                    Make sure the backend is running on{' '}
+                    <span className="font-mono">127.0.0.1:8000</span> and PostgreSQL is seeded.
+                    Then retry.
+                  </>
+                )}
               </p>
               <Button className="mt-4 w-full" onClick={() => void loadMeta()}>
                 <Icon d={ICONS.refresh} className="h-4 w-4" />
@@ -286,7 +301,11 @@ function App() {
           ) : (
             <div className="mt-6 flex items-center gap-3 text-sm text-slate-600" role="status">
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />
-              {metaLoading ? 'Connecting to the RegulaFlow API…' : 'Preparing workspace…'}
+              {metaLoading
+                ? isDemoMode
+                  ? 'Loading the demo snapshot…'
+                  : 'Connecting to the RegulaFlow API…'
+                : 'Preparing workspace…'}
             </div>
           )}
         </div>
@@ -359,7 +378,7 @@ function App() {
           </button>
           <div className="px-3 pt-2 text-[11px] leading-5 text-slate-500">
             <p className="font-medium text-slate-400">{meta.organization.name}</p>
-            <p>Local dev workspace · PostgreSQL</p>
+            <p>{isDemoMode ? 'GitHub Pages demo · read-only snapshot' : 'Local dev workspace · PostgreSQL'}</p>
           </div>
         </div>
       </aside>
@@ -410,6 +429,18 @@ function App() {
             </label>
           </div>
         </header>
+
+        {isDemoMode && (
+          <div
+            role="note"
+            className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs leading-5 text-amber-900 sm:px-6"
+          >
+            <span className="font-semibold">GitHub Pages demo.</span> You are browsing a read-only
+            snapshot of the seeded workspace. Creating or editing records, running agents and the
+            live A2A endpoint require the FastAPI backend and PostgreSQL; run RegulaFlow locally
+            for the full application.
+          </div>
+        )}
 
         <main className="flex-1 p-4 sm:p-6">
           <div className="mx-auto w-full max-w-7xl" key={`${actor.id}:${view}`}>
